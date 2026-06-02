@@ -71,8 +71,8 @@ def get_transform(img_h=32, img_w=128, augment=False):
     if augment:
         t_list.extend([
             transforms.ColorJitter(brightness=0.2, contrast=0.2),
-            transforms.RandomRotation(degrees=2),
-            transforms.RandomAffine(degrees=0, translate=(0.05, 0.05)),
+            transforms.RandomRotation(degrees=15),
+            transforms.RandomAffine(degrees=10, translate=(0.05, 0.05)),
             transforms.ElasticTransform(alpha=50.0),
             transforms.RandomPerspective(distortion_scale=0.2, p=0.5),
             transforms.GaussianBlur(kernel_size=(3, 3), sigma=(0.1, 2.0)),

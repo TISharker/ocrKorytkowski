@@ -8,9 +8,7 @@ from train_easyocr import EasyOCRModel
 from spellchecker import SpellChecker
 
 def decode_predictions(preds, alphabet):
-    """Greedy decoding of CTC predictions."""
-    # preds: [B, W, C]
-    _, max_indices = torch.max(preds, 2) # [B, W]
+    _, max_indices = torch.max(preds, 2)
     idx_to_char = {i + 1: char for i, char in enumerate(alphabet)}
     
     results = []
@@ -26,14 +24,11 @@ def decode_predictions(preds, alphabet):
     return results
 
 def correct_text(text, spell):
-    """Refine OCR output using Polish dictionary."""
     if not text: return text
-    # Try to find the closest word
     corrected = spell.correction(text)
     return corrected if corrected else text
 
-def predict(image_path, model_path='najlepszymodel.pth', labels_path='labels.csv'):
-    # Load model info
+def predict(image_path, model_path='aktualnienajlepszy.pth', labels_path='labels.csv'):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     checkpoint = torch.load(model_path, map_location=device)
     alphabet = checkpoint['alphabet']
@@ -50,17 +45,16 @@ def predict(image_path, model_path='najlepszymodel.pth', labels_path='labels.csv
     image = transform(image).unsqueeze(0).to(device)
     
     with torch.no_grad():
-        preds = model(image, None) # [B, W, C]
+        preds = model(image, None) 
         results = decode_predictions(preds, alphabet)
     
     # Dictionary correction from labels.csv
-    spell = SpellChecker(language=None) # Start empty
+    spell = SpellChecker(language=None)
     words = []
     if os.path.exists(labels_path):
-        # Using manual parsing to handle extra commas (error in line 454)
         with open(labels_path, 'r', encoding='utf-8') as f:
             lines = f.readlines()
-            for line in lines[1:]: # Skip header
+            for line in lines[1:]:
                 line = line.strip()
                 if not line: continue
                 parts = line.split(',', 1)
@@ -80,4 +74,3 @@ if __name__ == '__main__':
         print(f"Raw Prediction: {raw}")
         print(f"Corrected Prediction: {corrected}")
         
-# Note: Since EasyOCRModel initializes a Reader, it might download weights on first run.

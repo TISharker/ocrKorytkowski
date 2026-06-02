@@ -20,13 +20,8 @@ class EasyOCRModel(nn.Module):
     def __init__(self, nclass):
         super(EasyOCRModel, self).__init__()
         # Initialize reader to get the model and weights
-        # Using ['pl', 'en'] to get a good base for Polish
         reader = easyocr.Reader(['pl', 'en'], gpu=torch.cuda.is_available())
         self.recognizer = reader.recognizer
-        
-        # Original features size for EasyOCR Prediction layer is 256
-        # Replace the Prediction layer to match our alphabet size
-        # EasyOCR recognizer has: FeatureExtraction, (AdaptiveAvgPool), SequenceModeling, Prediction
         
         # Replace Prediction layer
         in_features = self.recognizer.module.Prediction.in_features
@@ -36,8 +31,6 @@ class EasyOCRModel(nn.Module):
         return self.recognizer(x, text)
     
     def set_freeze_backbone(self, freeze=True):
-        # EasyOCR recognizer has modules: FeatureExtraction, SequenceModeling, Prediction
-        # FeatureExtraction is the ResNet backbone
         for param in self.recognizer.module.FeatureExtraction.parameters():
             param.requires_grad = not freeze
         state = "Frozen" if freeze else "Unfrozen"
@@ -53,11 +46,10 @@ def train(epochs=100, batch_size=16, lr=0.0001, warmup_epochs=10):
     alphabet = get_alphabet(labels_path)
     nclass = len(alphabet) + 1 # +1 for blank
     
-    # Transform with augmentation for training
+    # Transform with augmentation
     transform_train = get_transform(img_h=32, img_w=128, augment=True)
     transform_val = get_transform(img_h=32, img_w=128, augment=False)
     
-    # Since we use random_split later, we handle transforms carefully
     full_dataset = OCRDataset(labels_path, img_dir, alphabet, transform=None)
     train_size = int(0.9 * len(full_dataset))
     val_size = len(full_dataset) - train_size
@@ -70,7 +62,6 @@ def train(epochs=100, batch_size=16, lr=0.0001, warmup_epochs=10):
             self.transform = transform
         def __getitem__(self, idx):
             x, y, z = self.subset[idx]
-            # Since dataset transform was None, x is Image
             if self.transform:
                 x = self.transform(x)
             return x, y, z
@@ -154,7 +145,8 @@ def train(epochs=100, batch_size=16, lr=0.0001, warmup_epochs=10):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--epochs', type=int, default=100)
-    parser.add_argument('--warmup', type=int, default=10)
+    parser.add_argument('--warmup', type=int, default=6)
+    parser.add_argument('--batch_size', type=int, default=16 )
     parser.add_argument('--lr', type=float, default=0.0001)
     args = parser.parse_args()
     train(epochs=args.epochs, warmup_epochs=args.warmup, lr=args.lr)
